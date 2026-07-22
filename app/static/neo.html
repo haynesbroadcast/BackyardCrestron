@@ -1,0 +1,1759 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d12">
+
+  <title>Backyard Control</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+
+      --page: #080d12;
+      --panel: rgba(13, 21, 28, 0.92);
+      --panel-strong: rgba(17, 27, 35, 0.98);
+      --panel-soft: rgba(18, 31, 40, 0.72);
+
+      --border: rgba(105, 174, 205, 0.18);
+      --border-hot: rgba(255, 137, 35, 0.48);
+
+      --text: #eef7fb;
+      --muted: #899aa5;
+
+      --cyan: #36c8f4;
+      --cyan-soft: rgba(54, 200, 244, 0.13);
+
+      --orange: #ff8a21;
+      --orange-soft: rgba(255, 138, 33, 0.14);
+
+      --green: #62e6a5;
+      --danger: #ff5d6c;
+
+      --radius-large: 24px;
+      --radius-medium: 18px;
+      --radius-small: 13px;
+
+      font-family:
+        Inter,
+        ui-sans-serif,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+      background: var(--page);
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(
+          circle at 12% 0%,
+          rgba(12, 107, 151, 0.18),
+          transparent 32rem
+        ),
+        radial-gradient(
+          circle at 90% 14%,
+          rgba(255, 114, 15, 0.10),
+          transparent 30rem
+        ),
+        linear-gradient(180deg, #091017 0%, #070b0f 100%);
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 30px 0 48px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .brand-mark {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border: 1px solid rgba(255, 138, 33, 0.55);
+      border-radius: 14px;
+      background:
+        linear-gradient(
+          145deg,
+          rgba(255, 138, 33, 0.18),
+          rgba(54, 200, 244, 0.05)
+        );
+      box-shadow:
+        inset 0 0 18px rgba(255, 138, 33, 0.08),
+        0 0 24px rgba(255, 138, 33, 0.08);
+    }
+
+    .brand-mark::before,
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      border-radius: 999px;
+    }
+
+    .brand-mark::before {
+      width: 18px;
+      height: 18px;
+      left: 8px;
+      top: 8px;
+      border: 2px solid var(--orange);
+      border-right-color: transparent;
+    }
+
+    .brand-mark::after {
+      width: 13px;
+      height: 13px;
+      right: 7px;
+      bottom: 7px;
+      border: 2px solid var(--cyan);
+      border-left-color: transparent;
+    }
+
+    .brand-kicker {
+      margin-bottom: 3px;
+      color: var(--orange);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3vw, 2.25rem);
+      font-weight: 650;
+      letter-spacing: -0.045em;
+    }
+
+    .status-button {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 15px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text);
+      background: rgba(11, 18, 24, 0.82);
+      cursor: pointer;
+      transition:
+        border-color 160ms ease,
+        background 160ms ease,
+        transform 160ms ease;
+    }
+
+    .status-button:hover {
+      border-color: rgba(54, 200, 244, 0.42);
+      background: rgba(18, 29, 38, 0.95);
+    }
+
+    .status-button:active {
+      transform: scale(0.98);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 12px rgba(255, 93, 108, 0.5);
+    }
+
+    .status-button.connected .status-dot {
+      background: var(--green);
+      box-shadow: 0 0 14px rgba(98, 230, 165, 0.55);
+    }
+
+    .status-copy {
+      display: grid;
+      gap: 1px;
+      text-align: left;
+    }
+
+    .status-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+
+    .status-value {
+      font-size: 0.87rem;
+      font-weight: 600;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 0.9fr 1.35fr;
+      gap: 16px;
+    }
+
+    .right-stack {
+      display: grid;
+      gap: 16px;
+    }
+
+    .panel {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-large);
+      background:
+        linear-gradient(
+          145deg,
+          rgba(19, 30, 39, 0.96),
+          rgba(10, 17, 23, 0.93)
+        );
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.025),
+        0 20px 50px rgba(0, 0, 0, 0.24);
+    }
+
+    .panel::after {
+      content: "";
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(
+          110deg,
+          rgba(255, 255, 255, 0.018),
+          transparent 35%
+        );
+    }
+
+    .panel-inner {
+      position: relative;
+      z-index: 1;
+      padding: 20px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: #b7c7d0;
+      font-size: 0.77rem;
+      font-weight: 750;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .section-icon {
+      color: var(--orange);
+    }
+
+    .section-meta {
+      color: var(--muted);
+      font-size: 0.77rem;
+    }
+
+    .source-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .source-button {
+      width: 100%;
+      min-height: 72px;
+      display: grid;
+      grid-template-columns: 48px 1fr auto;
+      align-items: center;
+      gap: 13px;
+      padding: 11px 14px;
+      border: 1px solid rgba(125, 166, 184, 0.16);
+      border-radius: 15px;
+      color: var(--text);
+      background: rgba(16, 26, 34, 0.76);
+      cursor: pointer;
+      text-align: left;
+      transition:
+        border-color 160ms ease,
+        background 160ms ease,
+        transform 160ms ease;
+    }
+
+    .source-button:hover:not(:disabled) {
+      border-color: rgba(54, 200, 244, 0.38);
+      background: rgba(23, 37, 47, 0.92);
+    }
+
+    .source-button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .source-button.active {
+      border-color: var(--border-hot);
+      background:
+        linear-gradient(
+          135deg,
+          rgba(255, 138, 33, 0.18),
+          rgba(21, 32, 40, 0.88)
+        );
+      box-shadow:
+        inset 3px 0 0 var(--orange),
+        0 0 24px rgba(255, 138, 33, 0.06);
+    }
+
+    .source-button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .source-glyph {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      color: var(--cyan);
+      background: rgba(54, 200, 244, 0.08);
+    }
+
+    .source-button.active .source-glyph {
+      color: var(--orange);
+      background: rgba(255, 138, 33, 0.10);
+    }
+
+    .source-name {
+      font-size: 0.98rem;
+      font-weight: 620;
+    }
+
+    .source-subtitle {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 0.73rem;
+    }
+
+    .source-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: transparent;
+    }
+
+    .source-button.active .source-indicator {
+      background: var(--orange);
+      box-shadow: 0 0 12px rgba(255, 138, 33, 0.7);
+    }
+
+    .audio-grid {
+      display: grid;
+      grid-template-columns: 0.75fr 1.25fr;
+      gap: 16px;
+    }
+
+    .stereo-state {
+      min-height: 164px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hero-value {
+      font-size: clamp(2.4rem, 5vw, 4.2rem);
+      font-weight: 560;
+      letter-spacing: -0.06em;
+    }
+
+    .hero-value.on {
+      color: var(--orange);
+      text-shadow: 0 0 22px rgba(255, 138, 33, 0.16);
+    }
+
+    .toggle-button {
+      width: 100%;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 9px 8px 15px;
+      border: 1px solid rgba(125, 166, 184, 0.18);
+      border-radius: 14px;
+      color: var(--text);
+      background: rgba(12, 20, 27, 0.85);
+      cursor: pointer;
+    }
+
+    .toggle-track {
+      width: 54px;
+      height: 30px;
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      border-radius: 999px;
+      background: #25313a;
+      transition: background 180ms ease;
+    }
+
+    .toggle-knob {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #8d9aa1;
+      transition:
+        transform 180ms ease,
+        background 180ms ease,
+        box-shadow 180ms ease;
+    }
+
+    .toggle-button.active .toggle-track {
+      background: rgba(255, 138, 33, 0.85);
+    }
+
+    .toggle-button.active .toggle-knob {
+      transform: translateX(24px);
+      background: #fff7ef;
+      box-shadow: 0 0 14px rgba(255, 240, 220, 0.52);
+    }
+
+    .volume-card {
+      min-height: 164px;
+      display: grid;
+      align-content: space-between;
+      gap: 18px;
+    }
+
+    .volume-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .volume-value {
+      font-size: clamp(2.5rem, 5vw, 4.15rem);
+      font-weight: 520;
+      letter-spacing: -0.065em;
+      white-space: nowrap;
+    }
+
+    .volume-value span {
+      margin-left: 5px;
+      color: var(--cyan);
+      font-size: 0.43em;
+      letter-spacing: -0.02em;
+    }
+
+    .volume-controls {
+      display: flex;
+      gap: 9px;
+    }
+
+    .round-button,
+    .mute-button {
+      min-height: 48px;
+      border: 1px solid rgba(125, 166, 184, 0.18);
+      color: var(--text);
+      background: rgba(18, 29, 37, 0.88);
+      cursor: pointer;
+      transition:
+        border-color 160ms ease,
+        background 160ms ease,
+        transform 160ms ease;
+    }
+
+    .round-button {
+      width: 48px;
+      border-radius: 50%;
+      font-size: 1.25rem;
+    }
+
+    .mute-button {
+      min-width: 76px;
+      border-radius: 14px;
+      color: var(--cyan);
+    }
+
+    .round-button:hover,
+    .mute-button:hover {
+      border-color: rgba(54, 200, 244, 0.42);
+      background: rgba(25, 41, 52, 0.96);
+    }
+
+    .round-button:active,
+    .mute-button:active {
+      transform: scale(0.97);
+    }
+
+    .volume-meter {
+      position: relative;
+      height: 11px;
+      overflow: hidden;
+      border: 1px solid rgba(54, 200, 244, 0.15);
+      border-radius: 999px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(72, 96, 108, 0.28) 0,
+          rgba(72, 96, 108, 0.28) 5px,
+          transparent 5px,
+          transparent 9px
+        );
+    }
+
+    .volume-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background:
+        linear-gradient(
+          90deg,
+          #16799e,
+          var(--cyan) 72%,
+          var(--orange)
+        );
+      box-shadow: 0 0 16px rgba(54, 200, 244, 0.3);
+      transition: width 220ms ease;
+    }
+
+    .volume-scale {
+      margin-top: 7px;
+      display: flex;
+      justify-content: space-between;
+      color: #5f717c;
+      font-size: 0.66rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .zones-panel {
+      grid-column: 1 / -1;
+    }
+
+    .zone-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .zone-button {
+      position: relative;
+      min-height: 244px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0;
+      border: 1px solid rgba(125, 166, 184, 0.16);
+      border-radius: 18px;
+      color: var(--text);
+      background: #0a1117;
+      cursor: pointer;
+      text-align: left;
+      transition:
+        border-color 180ms ease,
+        transform 180ms ease,
+        box-shadow 180ms ease;
+    }
+
+    .zone-button:hover {
+      transform: translateY(-2px);
+      border-color: rgba(54, 200, 244, 0.35);
+    }
+
+    .zone-button.active {
+      border-color: rgba(255, 138, 33, 0.46);
+      box-shadow:
+        inset 0 0 32px rgba(255, 138, 33, 0.06),
+        0 12px 34px rgba(0, 0, 0, 0.25);
+    }
+
+    .zone-art {
+      position: absolute;
+      inset: 0 0 62px;
+      width: 100%;
+      height: calc(100% - 62px);
+      opacity: 0.64;
+      transition:
+        opacity 180ms ease,
+        filter 180ms ease;
+    }
+
+    .zone-button.active .zone-art {
+      opacity: 1;
+      filter: drop-shadow(0 0 8px rgba(255, 138, 33, 0.22));
+    }
+
+    .zone-overlay {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(
+          180deg,
+          rgba(6, 10, 14, 0.04) 5%,
+          rgba(6, 10, 14, 0.16) 55%,
+          rgba(7, 12, 16, 0.96) 100%
+        );
+    }
+
+    .zone-content {
+      position: relative;
+      z-index: 2;
+      padding: 15px;
+      border-top: 1px solid rgba(126, 166, 185, 0.12);
+      background: rgba(8, 14, 19, 0.84);
+      backdrop-filter: blur(8px);
+    }
+
+    .zone-name {
+      font-size: 0.89rem;
+      font-weight: 640;
+    }
+
+    .zone-state {
+      margin-top: 4px;
+      color: var(--cyan);
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .zone-button.active .zone-state {
+      color: var(--orange);
+    }
+
+    .bottom-grid {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+    }
+
+    .water-button {
+      width: 100%;
+      min-height: 176px;
+      position: relative;
+      overflow: hidden;
+      border: 0;
+      border-radius: 18px;
+      color: var(--text);
+      background:
+        radial-gradient(
+          circle at 67% 32%,
+          rgba(54, 200, 244, 0.18),
+          transparent 28%
+        ),
+        linear-gradient(
+          135deg,
+          rgba(5, 34, 44, 0.96),
+          rgba(8, 16, 22, 0.98)
+        );
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .water-button::before {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 85px;
+      left: -18px;
+      bottom: 4px;
+      border: 1px solid rgba(54, 200, 244, 0.22);
+      border-radius: 50%;
+      transform: rotate(-7deg);
+      box-shadow:
+        0 0 0 15px rgba(54, 200, 244, 0.018),
+        0 0 0 31px rgba(54, 200, 244, 0.012);
+    }
+
+    .waterfall-art {
+      position: absolute;
+      right: 6%;
+      bottom: 0;
+      width: 56%;
+      height: 100%;
+      opacity: 0.72;
+    }
+
+    .water-content {
+      position: relative;
+      z-index: 2;
+      min-height: 176px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+    }
+
+    .water-title {
+      color: #b8c8d0;
+      font-size: 0.77rem;
+      font-weight: 750;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .water-state {
+      font-size: clamp(2.1rem, 4vw, 3.4rem);
+      font-weight: 560;
+      letter-spacing: -0.055em;
+    }
+
+    .water-button.active .water-state {
+      color: var(--cyan);
+      text-shadow: 0 0 20px rgba(54, 200, 244, 0.18);
+    }
+
+    .diagnostics {
+      min-height: 176px;
+      width: 100%;
+      padding: 20px;
+      border: 1px solid rgba(54, 200, 244, 0.18);
+      border-radius: 18px;
+      color: var(--text);
+      background:
+        linear-gradient(
+          145deg,
+          rgba(9, 29, 38, 0.9),
+          rgba(8, 16, 22, 0.95)
+        );
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .diagnostics:hover {
+      border-color: rgba(54, 200, 244, 0.42);
+    }
+
+    .diag-title {
+      margin-bottom: 18px;
+      color: var(--cyan);
+      font-size: 0.76rem;
+      font-weight: 750;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .diag-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 11px 18px;
+      font-size: 0.84rem;
+    }
+
+    .diag-label {
+      color: var(--muted);
+    }
+
+    .diag-value {
+      text-align: right;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .diag-pulse {
+      margin-top: 18px;
+      height: 38px;
+      display: flex;
+      align-items: end;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .diag-pulse span {
+      width: 5px;
+      min-height: 5px;
+      border-radius: 2px 2px 0 0;
+      background: rgba(54, 200, 244, 0.62);
+      animation: pulse 1.8s ease-in-out infinite alternate;
+    }
+
+    .diag-pulse span:nth-child(2n) {
+      animation-delay: -0.3s;
+    }
+
+    .diag-pulse span:nth-child(3n) {
+      animation-delay: -0.7s;
+    }
+
+    @keyframes pulse {
+      from {
+        height: 7px;
+        opacity: 0.25;
+      }
+
+      to {
+        height: 34px;
+        opacity: 0.9;
+      }
+    }
+
+    dialog {
+      width: min(500px, calc(100% - 30px));
+      padding: 0;
+      border: 1px solid rgba(54, 200, 244, 0.32);
+      border-radius: 22px;
+      color: var(--text);
+      background: #0c151c;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
+    }
+
+    dialog::backdrop {
+      background: rgba(1, 5, 8, 0.74);
+      backdrop-filter: blur(5px);
+    }
+
+    .dialog-inner {
+      padding: 22px;
+    }
+
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      margin-bottom: 19px;
+    }
+
+    .dialog-title {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .close-button {
+      width: 38px;
+      height: 38px;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.035);
+      cursor: pointer;
+    }
+
+    .raw-link {
+      display: inline-block;
+      margin-top: 18px;
+      color: var(--cyan);
+      font-size: 0.83rem;
+      text-decoration: none;
+    }
+
+    .raw-link:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 850px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .zones-panel,
+      .bottom-grid {
+        grid-column: auto;
+      }
+
+      .zone-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 590px) {
+      .page {
+        width: min(100% - 20px, 1180px);
+        padding-top: 18px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+      }
+
+      .brand-mark {
+        display: none;
+      }
+
+      .status-label {
+        display: none;
+      }
+
+      .status-button {
+        padding: 9px 11px;
+      }
+
+      .status-value {
+        font-size: 0.75rem;
+      }
+
+      .audio-grid,
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .zone-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .zone-button {
+        min-height: 210px;
+      }
+
+      .volume-top {
+        align-items: flex-end;
+      }
+
+      .volume-controls {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .zone-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .zone-button {
+        min-height: 195px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<main class="page">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+
+      <div>
+        <div class="brand-kicker">Outdoor systems</div>
+        <h1>Backyard Control</h1>
+      </div>
+    </div>
+
+    <button id="status-button" class="status-button" type="button">
+      <span class="status-dot"></span>
+
+      <span class="status-copy">
+        <span class="status-label">System status</span>
+        <span id="connection-text" class="status-value">Connecting</span>
+      </span>
+    </button>
+  </header>
+
+  <div class="layout">
+    <section class="panel">
+      <div class="panel-inner">
+        <div class="section-header">
+          <div class="section-title">
+            <span class="section-icon">◫</span>
+            Source
+          </div>
+
+          <div id="selected-source-meta" class="section-meta">Unknown</div>
+        </div>
+
+        <div class="source-list">
+          <button class="source-button" data-input="livingroom" type="button">
+            <span class="source-glyph" aria-hidden="true">
+              <svg width="27" height="27" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="4" width="18" height="13" rx="2"
+                      stroke="currentColor" stroke-width="1.6"/>
+                <path d="M9 21h6M12 17v4"
+                      stroke="currentColor" stroke-width="1.6"
+                      stroke-linecap="round"/>
+              </svg>
+            </span>
+
+            <span>
+              <span class="source-name">Livingroom</span>
+              <span class="source-subtitle">NDI receiver</span>
+            </span>
+
+            <span class="source-indicator"></span>
+          </button>
+
+          <button class="source-button"
+                  data-input="chromecast_local"
+                  type="button">
+            <span class="source-glyph" aria-hidden="true">
+              <svg width="27" height="27" viewBox="0 0 24 24" fill="none">
+                <path d="M4 18a2 2 0 0 1 2 2"
+                      stroke="currentColor" stroke-width="1.7"
+                      stroke-linecap="round"/>
+                <path d="M4 13a7 7 0 0 1 7 7"
+                      stroke="currentColor" stroke-width="1.7"
+                      stroke-linecap="round"/>
+                <path d="M4 8a12 12 0 0 1 12 12"
+                      stroke="currentColor" stroke-width="1.7"
+                      stroke-linecap="round"/>
+                <path d="M9 4h9a2 2 0 0 1 2 2v10"
+                      stroke="currentColor" stroke-width="1.7"
+                      stroke-linecap="round"/>
+              </svg>
+            </span>
+
+            <span>
+              <span class="source-name">Chromecast Local</span>
+              <span class="source-subtitle">Arbor display</span>
+            </span>
+
+            <span class="source-indicator"></span>
+          </button>
+
+          <button class="source-button" data-input="input_3" type="button">
+            <span class="source-glyph" aria-hidden="true">
+              <svg width="27" height="27" viewBox="0 0 24 24" fill="none">
+                <path d="M3 7h18l-2 10H5L3 7Z"
+                      stroke="currentColor" stroke-width="1.6"/>
+                <path d="M8 11h1M12 11h1M16 11h1"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round"/>
+              </svg>
+            </span>
+
+            <span>
+              <span class="source-name">Input 3</span>
+              <span class="source-subtitle">Auxiliary source</span>
+            </span>
+
+            <span class="source-indicator"></span>
+          </button>
+
+          <button class="source-button" type="button" disabled>
+            <span class="source-glyph" aria-hidden="true">
+              <svg width="27" height="27" viewBox="0 0 24 24" fill="none">
+                <path d="M3 7h18l-2 10H5L3 7Z"
+                      stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+            </span>
+
+            <span>
+              <span class="source-name">Input 4</span>
+              <span class="source-subtitle">Not mapped</span>
+            </span>
+
+            <span class="source-indicator"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="right-stack">
+      <div class="audio-grid">
+        <section class="panel">
+          <div class="panel-inner stereo-state">
+            <div class="section-title">
+              <span class="section-icon">⌁</span>
+              Stereo
+            </div>
+
+            <div id="stereo-value" class="hero-value">—</div>
+
+            <button id="stereo" class="toggle-button" type="button">
+              <span id="stereo-button-label">Unknown</span>
+
+              <span class="toggle-track">
+                <span class="toggle-knob"></span>
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-inner volume-card">
+            <div class="volume-top">
+              <div>
+                <div class="section-title">
+                  <span class="section-icon">◖</span>
+                  Volume
+                </div>
+
+                <div id="volume-value" class="volume-value">
+                  —<span>dB</span>
+                </div>
+              </div>
+
+              <div class="volume-controls">
+                <button id="volume-down"
+                        class="round-button"
+                        type="button"
+                        aria-label="Volume down">−</button>
+
+                <button id="volume-up"
+                        class="round-button"
+                        type="button"
+                        aria-label="Volume up">+</button>
+
+                <button id="volume-mute"
+                        class="mute-button"
+                        type="button">Mute</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="volume-meter"
+                   role="meter"
+                   aria-label="Volume"
+                   aria-valuemin="-35"
+                   aria-valuemax="0">
+                <div id="volume-fill" class="volume-fill"></div>
+              </div>
+
+              <div class="volume-scale">
+                <span>-35</span>
+                <span>-20</span>
+                <span>-10</span>
+                <span>0 dB</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="panel zones-panel">
+      <div class="panel-inner">
+        <div class="section-header">
+          <div class="section-title">
+            <span class="section-icon">♢</span>
+            Lighting zones
+          </div>
+
+          <div class="section-meta">Tap a zone to toggle</div>
+        </div>
+
+        <div class="zone-grid">
+          <button class="zone-button"
+                  data-light="left"
+                  data-state-key="left_lights"
+                  type="button">
+            <svg class="zone-art"
+                 viewBox="0 0 220 190"
+                 preserveAspectRatio="xMidYMid slice"
+                 aria-hidden="true">
+              <defs>
+                <linearGradient id="leftSky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#06141a"/>
+                  <stop offset="1" stop-color="#09120e"/>
+                </linearGradient>
+                <radialGradient id="leftGlow">
+                  <stop offset="0" stop-color="#ff9c3d" stop-opacity=".8"/>
+                  <stop offset="1" stop-color="#ff8a21" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+
+              <rect width="220" height="190" fill="url(#leftSky)"/>
+              <circle cx="83" cy="147" r="48" fill="url(#leftGlow)"/>
+
+              <g stroke="#1d5962" stroke-width="4" opacity=".8">
+                <path d="M26 190V14M51 190V1M76 190V19M104 190V5"/>
+              </g>
+
+              <g stroke="#287775" stroke-width="2" opacity=".8">
+                <path d="M28 32 5 19M29 53 7 66M51 27 76 10M52 65 80 53
+                         M76 43 111 28M104 35 137 18"/>
+                <path d="M26 90 3 76M52 99 83 79M76 115 107 97
+                         M104 80 143 69"/>
+              </g>
+
+              <g fill="#215b46">
+                <path d="M0 190c24-37 52-39 68 0Z"/>
+                <path d="M52 190c18-48 51-53 77 0Z"/>
+                <path d="M109 190c22-35 57-36 87 0Z"/>
+              </g>
+
+              <path d="M32 178c25-9 49-8 71 0"
+                    stroke="#ff9c3d"
+                    stroke-width="3"
+                    stroke-linecap="round"/>
+            </svg>
+
+            <span class="zone-overlay"></span>
+
+            <span class="zone-content">
+              <span class="zone-name">Left Lights</span>
+              <span class="zone-state">Unknown</span>
+            </span>
+          </button>
+
+          <button class="zone-button"
+                  data-light="golf"
+                  data-state-key="golf_lights"
+                  type="button">
+            <svg class="zone-art"
+                 viewBox="0 0 220 190"
+                 preserveAspectRatio="xMidYMid slice"
+                 aria-hidden="true">
+              <defs>
+                <linearGradient id="golfSky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#05151f"/>
+                  <stop offset="1" stop-color="#082322"/>
+                </linearGradient>
+                <radialGradient id="golfGlow">
+                  <stop offset="0" stop-color="#2ecdf4" stop-opacity=".6"/>
+                  <stop offset="1" stop-color="#2ecdf4" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+
+              <rect width="220" height="190" fill="url(#golfSky)"/>
+              <ellipse cx="110" cy="171" rx="112" ry="48"
+                       fill="#123e32"/>
+              <ellipse cx="134" cy="158" rx="85" ry="29"
+                       fill="#1b6651"/>
+              <ellipse cx="76" cy="164" rx="52" ry="20"
+                       fill="url(#golfGlow)"/>
+
+              <path d="M145 45v101"
+                    stroke="#a8dce7"
+                    stroke-width="2.3"/>
+
+              <path d="M147 47 190 61 147 75Z"
+                    fill="#ff8a21"/>
+
+              <ellipse cx="145" cy="150" rx="12" ry="4"
+                       fill="#041315"/>
+
+              <g fill="#36c8f4">
+                <circle cx="42" cy="153" r="3"/>
+                <circle cx="78" cy="140" r="3"/>
+                <circle cx="109" cy="150" r="3"/>
+              </g>
+
+              <g stroke="#36c8f4" stroke-width="1.5" opacity=".65">
+                <path d="M42 153v22M78 140v27M109 150v22"/>
+              </g>
+            </svg>
+
+            <span class="zone-overlay"></span>
+
+            <span class="zone-content">
+              <span class="zone-name">Golf Lights</span>
+              <span class="zone-state">Unknown</span>
+            </span>
+          </button>
+
+          <button class="zone-button"
+                  data-light="right"
+                  data-state-key="right_lights"
+                  type="button">
+            <svg class="zone-art"
+                 viewBox="0 0 220 190"
+                 preserveAspectRatio="xMidYMid slice"
+                 aria-hidden="true">
+              <defs>
+                <linearGradient id="rightSky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#08131b"/>
+                  <stop offset="1" stop-color="#16100b"/>
+                </linearGradient>
+                <radialGradient id="rightGlow">
+                  <stop offset="0" stop-color="#ff8a21" stop-opacity=".72"/>
+                  <stop offset="1" stop-color="#ff8a21" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+
+              <rect width="220" height="190" fill="url(#rightSky)"/>
+
+              <g fill="#291d17">
+                <rect x="0" y="68" width="220" height="122"/>
+                <path d="M0 73h220M34 68v122M72 68v122M110 68v122
+                         M148 68v122M186 68v122"
+                      stroke="#493126" stroke-width="2"/>
+              </g>
+
+              <circle cx="152" cy="146" r="56" fill="url(#rightGlow)"/>
+
+              <path d="M40 190c10-43 32-71 55-84
+                       15 30 17 57 10 84Z"
+                    fill="#1d3f35"/>
+
+              <path d="M129 190c9-42 30-65 57-81
+                       16 34 18 59 11 81Z"
+                    fill="#214b3b"/>
+
+              <g fill="#ff9b3d">
+                <circle cx="63" cy="95" r="4"/>
+                <circle cx="109" cy="91" r="4"/>
+                <circle cx="158" cy="91" r="4"/>
+              </g>
+            </svg>
+
+            <span class="zone-overlay"></span>
+
+            <span class="zone-content">
+              <span class="zone-name">Right Lights</span>
+              <span class="zone-state">Unknown</span>
+            </span>
+          </button>
+
+          <button class="zone-button"
+                  data-light="arbor"
+                  data-state-key="arbor_lights"
+                  type="button">
+            <svg class="zone-art"
+                 viewBox="0 0 220 190"
+                 preserveAspectRatio="xMidYMid slice"
+                 aria-hidden="true">
+              <defs>
+                <linearGradient id="arborSky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#07131b"/>
+                  <stop offset="1" stop-color="#1c1109"/>
+                </linearGradient>
+                <radialGradient id="arborGlow">
+                  <stop offset="0" stop-color="#ff8a21" stop-opacity=".78"/>
+                  <stop offset="1" stop-color="#ff8a21" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+
+              <rect width="220" height="190" fill="url(#arborSky)"/>
+              <circle cx="111" cy="95" r="94" fill="url(#arborGlow)"/>
+
+              <g stroke="#a85c25" stroke-width="5">
+                <path d="M22 43h176M35 22v168M185 22v168"/>
+                <path d="M20 24h180M47 24l-18 25M78 24 57 49
+                         M111 24 87 49M145 24l-26 25M180 24l-29 25"/>
+              </g>
+
+              <g stroke="#ffb268" stroke-width="1.4">
+                <path d="M31 51h154"/>
+              </g>
+
+              <g fill="#ffb268">
+                <circle cx="48" cy="54" r="3"/>
+                <circle cx="76" cy="54" r="3"/>
+                <circle cx="104" cy="54" r="3"/>
+                <circle cx="132" cy="54" r="3"/>
+                <circle cx="160" cy="54" r="3"/>
+              </g>
+
+              <rect x="96" y="74" width="67" height="42" rx="3"
+                    fill="#071116" stroke="#36c8f4" stroke-width="2"/>
+
+              <path d="M48 146h112v44H48Z"
+                    fill="#483025"/>
+
+              <path d="M42 143h126"
+                    stroke="#b37d56"
+                    stroke-width="5"/>
+            </svg>
+
+            <span class="zone-overlay"></span>
+
+            <span class="zone-content">
+              <span class="zone-name">Arbor Lights</span>
+              <span class="zone-state">Unknown</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="bottom-grid">
+      <section class="panel">
+        <div class="panel-inner">
+          <button id="fountain" class="water-button" type="button">
+            <svg class="waterfall-art"
+                 viewBox="0 0 240 176"
+                 preserveAspectRatio="xMidYMid meet"
+                 aria-hidden="true">
+              <g fill="#40382d" stroke="#816c52" stroke-width="1.2">
+                <path d="M89 39h73l15 22H74Z"/>
+                <path d="M66 60h117l14 22H51Z"/>
+                <path d="M53 82h140l11 20H42Z"/>
+              </g>
+
+              <path d="M95 83c0 33 10 40 10 70
+                       M122 82c0 31-6 48-2 74
+                       M148 83c0 35-12 47-9 72"
+                    fill="none"
+                    stroke="#36c8f4"
+                    stroke-width="4"
+                    stroke-linecap="round"
+                    opacity=".78"/>
+
+              <g fill="#436b42" stroke="#6da76a" stroke-width="1">
+                <ellipse cx="74" cy="143" rx="19" ry="8"/>
+                <ellipse cx="165" cy="153" rx="22" ry="9"/>
+                <ellipse cx="120" cy="162" rx="17" ry="7"/>
+              </g>
+
+              <g fill="#6c9a61">
+                <circle cx="188" cy="124" r="8"/>
+                <circle cx="201" cy="134" r="7"/>
+                <circle cx="182" cy="142" r="9"/>
+              </g>
+            </svg>
+
+            <span class="water-content">
+              <span class="water-title">Pond fountain</span>
+              <span id="fountain-state" class="water-state">Unknown</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-inner">
+          <button id="diagnostics" class="diagnostics" type="button">
+            <div class="diag-title">System diagnostics</div>
+
+            <div class="diag-grid">
+              <span class="diag-label">DMPS connection</span>
+              <span id="diag-connection" class="diag-value">Unknown</span>
+
+              <span class="diag-label">Current source</span>
+              <span id="diag-source" class="diag-value">Unknown</span>
+
+              <span class="diag-label">Stereo</span>
+              <span id="diag-stereo" class="diag-value">Unknown</span>
+
+              <span class="diag-label">Volume</span>
+              <span id="diag-volume" class="diag-value">Unknown</span>
+            </div>
+
+            <div class="diag-pulse" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<dialog id="diagnostics-dialog">
+  <div class="dialog-inner">
+    <div class="dialog-header">
+      <h2 class="dialog-title">Bridge state</h2>
+
+      <button id="close-dialog"
+              class="close-button"
+              type="button"
+              aria-label="Close">×</button>
+    </div>
+
+    <div class="diag-grid">
+      <span class="diag-label">Connected</span>
+      <span id="modal-connected" class="diag-value">Unknown</span>
+
+      <span class="diag-label">Selected input</span>
+      <span id="modal-input" class="diag-value">Unknown</span>
+
+      <span class="diag-label">Stereo</span>
+      <span id="modal-stereo" class="diag-value">Unknown</span>
+
+      <span class="diag-label">Volume feedback</span>
+      <span id="modal-volume" class="diag-value">Unknown</span>
+
+      <span class="diag-label">Volume raw</span>
+      <span id="modal-volume-raw" class="diag-value">Unknown</span>
+
+      <span class="diag-label">Arbor brightness</span>
+      <span id="modal-arbor" class="diag-value">Unknown</span>
+
+      <span class="diag-label">Last browser update</span>
+      <span id="modal-updated" class="diag-value">Unknown</span>
+    </div>
+
+    <a class="raw-link"
+       href="/api/state"
+       target="_blank"
+       rel="noopener">Open raw API state ↗</a>
+  </div>
+</dialog>
+
+<script>
+  const sourceLabels = {
+    livingroom: "Livingroom",
+    chromecast_local: "Chromecast Local",
+    input_3: "Input 3",
+  };
+
+  let currentState = {};
+  let lastUpdated = null;
+
+  function post(url, body = null) {
+    return fetch(url, {
+      method: "POST",
+      headers: body ? {"Content-Type": "application/json"} : {},
+      body: body ? JSON.stringify(body) : null,
+    }).catch(error => {
+      console.error("Request failed:", error);
+    });
+  }
+
+  function parseVolumeDb(value) {
+    if (typeof value !== "string") {
+      return null;
+    }
+
+    const match = value.match(/-?\d+/);
+    return match ? Number(match[0]) : null;
+  }
+
+  function setText(id, value) {
+    document.getElementById(id).textContent =
+      value ?? "Unknown";
+  }
+
+  function render(state) {
+    currentState = state;
+    lastUpdated = new Date();
+
+    const connected = state.connected === true;
+    const statusButton = document.getElementById("status-button");
+
+    statusButton.classList.toggle("connected", connected);
+    setText(
+      "connection-text",
+      connected ? "Connected" : "Disconnected",
+    );
+
+    const sourceLabel =
+      sourceLabels[state.selected_input] ?? "Unknown";
+
+    setText("selected-source-meta", sourceLabel);
+
+    for (const button of document.querySelectorAll("[data-input]")) {
+      button.classList.toggle(
+        "active",
+        button.dataset.input === state.selected_input,
+      );
+    }
+
+    const stereoOn = state.stereo_on === true;
+    const stereoKnown =
+      state.stereo_on === true || state.stereo_on === false;
+
+    const stereoButton = document.getElementById("stereo");
+    const stereoValue = document.getElementById("stereo-value");
+
+    stereoButton.classList.toggle("active", stereoOn);
+    stereoValue.classList.toggle("on", stereoOn);
+
+    stereoValue.textContent =
+      stereoKnown ? (stereoOn ? "ON" : "OFF") : "—";
+
+    setText(
+      "stereo-button-label",
+      stereoKnown ? (stereoOn ? "On" : "Off") : "Unknown",
+    );
+
+    const volumeDb = parseVolumeDb(state.volume_text);
+
+    if (volumeDb === null) {
+      document.getElementById("volume-value").innerHTML =
+        "—<span>dB</span>";
+      document.getElementById("volume-fill").style.width = "0%";
+    } else {
+      document.getElementById("volume-value").innerHTML =
+        `${volumeDb}<span>dB</span>`;
+
+      const clamped = Math.max(-35, Math.min(0, volumeDb));
+      const percent = ((clamped + 35) / 35) * 100;
+
+      document.getElementById("volume-fill").style.width =
+        `${percent}%`;
+
+      document
+        .querySelector(".volume-meter")
+        .setAttribute("aria-valuenow", String(clamped));
+    }
+
+    for (const button of document.querySelectorAll("[data-light]")) {
+      const stateKey = button.dataset.stateKey;
+      const value = state[stateKey];
+      const label = button.querySelector(".zone-state");
+
+      button.classList.toggle("active", value === true);
+
+      label.textContent =
+        value === true ? "On" :
+        value === false ? "Off" :
+        "Unknown";
+    }
+
+    const fountainOn = state.fountain === true;
+    const fountain = document.getElementById("fountain");
+
+    fountain.classList.toggle("active", fountainOn);
+
+    setText(
+      "fountain-state",
+      state.fountain === true ? "ON" :
+      state.fountain === false ? "OFF" :
+      "UNKNOWN",
+    );
+
+    setText(
+      "diag-connection",
+      connected ? "Online" : "Offline",
+    );
+    setText("diag-source", sourceLabel);
+    setText(
+      "diag-stereo",
+      stereoKnown ? (stereoOn ? "On" : "Off") : "Unknown",
+    );
+    setText("diag-volume", state.volume_text ?? "Unknown");
+
+    setText(
+      "modal-connected",
+      connected ? "Yes" : "No",
+    );
+    setText("modal-input", sourceLabel);
+    setText(
+      "modal-stereo",
+      stereoKnown ? (stereoOn ? "On" : "Off") : "Unknown",
+    );
+    setText("modal-volume", state.volume_text ?? "Unknown");
+    setText(
+      "modal-volume-raw",
+      state.volume_raw ?? "Unknown",
+    );
+    setText(
+      "modal-arbor",
+      state.arbor_brightness ?? "Unknown",
+    );
+    setText(
+      "modal-updated",
+      lastUpdated.toLocaleTimeString(),
+    );
+  }
+
+  for (const button of document.querySelectorAll("[data-input]")) {
+    button.addEventListener("click", () => {
+      post(`/api/input/${button.dataset.input}`);
+    });
+  }
+
+  for (const button of document.querySelectorAll("[data-light]")) {
+    button.addEventListener("click", () => {
+      const stateKey = button.dataset.stateKey;
+      const desired = currentState[stateKey] !== true;
+
+      post(
+        `/api/light/${button.dataset.light}`,
+        {on: desired},
+      );
+    });
+  }
+
+  document.getElementById("stereo").addEventListener("click", () => {
+    post("/api/stereo", {
+      on: currentState.stereo_on !== true,
+    });
+  });
+
+  document
+    .getElementById("volume-down")
+    .addEventListener("click", () => {
+      post("/api/volume/down");
+    });
+
+  document
+    .getElementById("volume-up")
+    .addEventListener("click", () => {
+      post("/api/volume/up");
+    });
+
+  document
+    .getElementById("volume-mute")
+    .addEventListener("click", () => {
+      post("/api/volume/mute");
+    });
+
+  document.getElementById("fountain").addEventListener("click", () => {
+    post("/api/fountain", {
+      on: currentState.fountain !== true,
+    });
+  });
+
+  const dialog = document.getElementById("diagnostics-dialog");
+
+  document
+    .getElementById("diagnostics")
+    .addEventListener("click", () => {
+      dialog.showModal();
+    });
+
+  document
+    .getElementById("status-button")
+    .addEventListener("click", () => {
+      dialog.showModal();
+    });
+
+  document
+    .getElementById("close-dialog")
+    .addEventListener("click", () => {
+      dialog.close();
+    });
+
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog) {
+      dialog.close();
+    }
+  });
+
+  function connectWebSocket() {
+    const protocol =
+      location.protocol === "https:" ? "wss" : "ws";
+
+    const socket =
+      new WebSocket(`${protocol}://${location.host}/ws`);
+
+    socket.addEventListener("message", event => {
+      render(JSON.parse(event.data));
+    });
+
+    socket.addEventListener("close", () => {
+      render({...currentState, connected: false});
+      setTimeout(connectWebSocket, 2000);
+    });
+  }
+
+  fetch("/api/state", {cache: "no-store"})
+    .then(response => response.json())
+    .then(render)
+    .catch(error => console.error("Initial state failed:", error));
+
+  setInterval(() => {
+    fetch("/api/state", {cache: "no-store"})
+      .then(response => response.json())
+      .then(render)
+      .catch(error => console.error("State polling failed:", error));
+  }, 1000);
+
+  connectWebSocket();
+</script>
+</body>
+</html>

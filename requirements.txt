@@ -1,0 +1,4 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+python-cipclient @ git+https://github.com/klenae/python-cipclient.git

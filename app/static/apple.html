@@ -1,0 +1,1070 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090b">
+
+  <title>Backyard Control</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+
+      --background: #09090b;
+      --surface: rgba(28, 28, 30, 0.92);
+      --surface-raised: rgba(38, 38, 41, 0.94);
+      --surface-soft: rgba(44, 44, 48, 0.72);
+
+      --text: #f5f5f7;
+      --secondary: #a1a1a8;
+      --tertiary: #68686f;
+
+      --border: rgba(255, 255, 255, 0.075);
+
+      --blue: #0a84ff;
+      --blue-soft: rgba(10, 132, 255, 0.17);
+
+      --yellow: #ffd60a;
+      --yellow-soft: rgba(255, 214, 10, 0.15);
+
+      --cyan: #64d2ff;
+      --cyan-soft: rgba(100, 210, 255, 0.14);
+
+      --green: #30d158;
+      --red: #ff453a;
+
+      font-family:
+        "Avenir Next",
+        Avenir,
+        "Segoe UI",
+        sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+      background: var(--background);
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(
+          circle at 18% -10%,
+          rgba(10, 132, 255, 0.13),
+          transparent 34rem
+        ),
+        radial-gradient(
+          circle at 102% 14%,
+          rgba(100, 210, 255, 0.07),
+          transparent 30rem
+        ),
+        var(--background);
+    }
+
+    button {
+      font: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .page {
+      width: min(980px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 34px 0 52px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .title-group {
+      display: grid;
+      gap: 4px;
+    }
+
+    .eyebrow {
+      color: var(--secondary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      font-weight: 600;
+      letter-spacing: -0.045em;
+      line-height: 1;
+    }
+
+    .connection {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--secondary);
+      background: rgba(28, 28, 30, 0.76);
+      backdrop-filter: blur(18px);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .connection-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 10px rgba(255, 69, 58, 0.42);
+    }
+
+    .connection.connected {
+      color: var(--text);
+    }
+
+    .connection.connected .connection-dot {
+      background: var(--green);
+      box-shadow: 0 0 10px rgba(48, 209, 88, 0.45);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+    }
+
+    .card {
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      background:
+        linear-gradient(
+          145deg,
+          rgba(35, 35, 38, 0.96),
+          rgba(23, 23, 26, 0.96)
+        );
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.025),
+        0 18px 50px rgba(0, 0, 0, 0.20);
+    }
+
+    .card-content {
+      padding: 22px;
+    }
+
+    .section-heading {
+      margin: 0 0 17px;
+      color: var(--secondary);
+      font-size: 0.77rem;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .sources {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .source-button {
+      min-height: 104px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 15px;
+      border: 1px solid transparent;
+      border-radius: 20px;
+      color: var(--text);
+      background: var(--surface-soft);
+      cursor: pointer;
+      text-align: left;
+      transition:
+        transform 150ms ease,
+        background 150ms ease,
+        border-color 150ms ease;
+    }
+
+    .source-button:hover:not(:disabled) {
+      background: var(--surface-raised);
+    }
+
+    .source-button:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .source-button.active {
+      border-color: rgba(10, 132, 255, 0.42);
+      background:
+        linear-gradient(
+          145deg,
+          rgba(10, 132, 255, 0.26),
+          rgba(10, 132, 255, 0.12)
+        );
+    }
+
+    .source-button:disabled {
+      opacity: 0.34;
+      cursor: not-allowed;
+    }
+
+    .source-icon {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .source-button.active .source-icon {
+      color: white;
+      background: var(--blue);
+    }
+
+    .source-name {
+      display: block;
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+
+    .source-note {
+      display: block;
+      margin-top: 2px;
+      color: var(--secondary);
+      font-size: 0.72rem;
+    }
+
+    .audio-card {
+      display: grid;
+      align-content: stretch;
+    }
+
+    .stereo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .stereo-copy {
+      display: grid;
+      gap: 3px;
+    }
+
+    .stereo-label {
+      color: var(--secondary);
+      font-size: 0.8rem;
+    }
+
+    .stereo-value {
+      font-size: 2.1rem;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+    }
+
+    .switch {
+      width: 62px;
+      height: 36px;
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      border: 0;
+      border-radius: 999px;
+      background: #39393d;
+      cursor: pointer;
+      transition: background 180ms ease;
+    }
+
+    .switch-knob {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #f5f5f7;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      transition: transform 180ms ease;
+    }
+
+    .switch.active {
+      background: var(--green);
+    }
+
+    .switch.active .switch-knob {
+      transform: translateX(26px);
+    }
+
+    .volume-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .volume-value {
+      font-size: clamp(3.5rem, 8vw, 5rem);
+      font-weight: 520;
+      letter-spacing: -0.075em;
+      line-height: 0.95;
+    }
+
+    .volume-unit {
+      margin-left: 5px;
+      color: var(--cyan);
+      font-size: 0.35em;
+      letter-spacing: -0.02em;
+    }
+
+    .volume-buttons {
+      display: flex;
+      gap: 9px;
+    }
+
+    .circle-button,
+    .mute-button {
+      height: 46px;
+      border: 0;
+      color: var(--text);
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition:
+        transform 150ms ease,
+        background 150ms ease;
+    }
+
+    .circle-button {
+      width: 46px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+    }
+
+    .mute-button {
+      padding: 0 17px;
+      border-radius: 15px;
+      color: var(--cyan);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .circle-button:hover,
+    .mute-button:hover {
+      background: var(--surface-raised);
+    }
+
+    .circle-button:active,
+    .mute-button:active {
+      transform: scale(0.96);
+    }
+
+    .volume-meter {
+      height: 10px;
+      margin-top: 26px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .volume-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background:
+        linear-gradient(
+          90deg,
+          var(--blue),
+          var(--cyan)
+        );
+      transition: width 220ms ease;
+    }
+
+    .volume-scale {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      color: var(--tertiary);
+      font-size: 0.68rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lights-card {
+      grid-column: 1 / -1;
+    }
+
+    .lights-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .light-button {
+      min-height: 142px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 16px;
+      border: 1px solid transparent;
+      border-radius: 22px;
+      color: var(--text);
+      background: var(--surface-soft);
+      cursor: pointer;
+      text-align: left;
+      transition:
+        transform 150ms ease,
+        background 150ms ease,
+        border-color 150ms ease;
+    }
+
+    .light-button:hover {
+      background: var(--surface-raised);
+    }
+
+    .light-button:active {
+      transform: scale(0.985);
+    }
+
+    .light-button.active {
+      border-color: rgba(255, 214, 10, 0.32);
+      background:
+        linear-gradient(
+          145deg,
+          rgba(255, 214, 10, 0.24),
+          rgba(255, 159, 10, 0.10)
+        );
+    }
+
+    .light-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      color: var(--secondary);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .light-button.active .light-icon {
+      color: #1c1c1e;
+      background: var(--yellow);
+      box-shadow: 0 0 20px rgba(255, 214, 10, 0.23);
+    }
+
+    .tile-name {
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .tile-state {
+      margin-top: 3px;
+      color: var(--secondary);
+      font-size: 0.74rem;
+    }
+
+    .light-button.active .tile-state {
+      color: var(--yellow);
+    }
+
+    .fountain-card {
+      grid-column: 1 / -1;
+    }
+
+    .fountain-button {
+      width: 100%;
+      min-height: 126px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 20px;
+      border: 1px solid transparent;
+      border-radius: 22px;
+      color: var(--text);
+      background: var(--surface-soft);
+      cursor: pointer;
+      text-align: left;
+      transition:
+        transform 150ms ease,
+        background 150ms ease,
+        border-color 150ms ease;
+    }
+
+    .fountain-button:hover {
+      background: var(--surface-raised);
+    }
+
+    .fountain-button:active {
+      transform: scale(0.99);
+    }
+
+    .fountain-button.active {
+      border-color: rgba(100, 210, 255, 0.34);
+      background:
+        linear-gradient(
+          145deg,
+          rgba(100, 210, 255, 0.21),
+          rgba(10, 132, 255, 0.09)
+        );
+    }
+
+    .fountain-left {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .fountain-icon {
+      width: 50px;
+      height: 50px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+
+    .fountain-state {
+      color: var(--secondary);
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .fountain-button.active .fountain-state {
+      color: var(--cyan);
+    }
+
+    @media (max-width: 760px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .lights-card,
+      .fountain-card {
+        grid-column: auto;
+      }
+
+      .lights-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .page {
+        width: min(100% - 20px, 980px);
+        padding-top: 22px;
+      }
+
+      .header {
+        align-items: flex-start;
+      }
+
+      .eyebrow {
+        display: none;
+      }
+
+      .connection {
+        padding: 9px 11px;
+      }
+
+      .connection span:last-child {
+        display: none;
+      }
+
+      .sources {
+        grid-template-columns: 1fr;
+      }
+
+      .source-button {
+        min-height: 82px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 13px;
+      }
+
+      .volume-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .volume-buttons {
+        width: 100%;
+      }
+
+      .mute-button {
+        flex: 1;
+      }
+
+      .lights-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .light-button {
+        min-height: 128px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<main class="page">
+  <header class="header">
+    <div class="title-group">
+      <div class="eyebrow">Outdoor controls</div>
+      <h1>Backyard Control</h1>
+    </div>
+
+    <div id="connection" class="connection">
+      <span class="connection-dot"></span>
+      <span id="connection-text">Connecting</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-content">
+        <h2 class="section-heading">Source</h2>
+
+        <div class="sources">
+          <button class="source-button"
+                  data-input="livingroom"
+                  type="button">
+            <span class="source-icon">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="4" width="18" height="13" rx="2"
+                      stroke="currentColor" stroke-width="1.7"/>
+                <path d="M9 21h6M12 17v4"
+                      stroke="currentColor" stroke-width="1.7"
+                      stroke-linecap="round"/>
+              </svg>
+            </span>
+
+            <span>
+              <span class="source-name">Livingroom</span>
+              <span class="source-note">NDI receiver</span>
+            </span>
+          </button>
+
+          <button class="source-button"
+                  data-input="chromecast_local"
+                  type="button">
+            <span class="source-icon">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+                <path d="M4 18a2 2 0 0 1 2 2M4 13a7 7 0 0 1 7 7
+                         M4 8a12 12 0 0 1 12 12"
+                      stroke="currentColor" stroke-width="1.7"
+                      stroke-linecap="round"/>
+                <path d="M9 4h9a2 2 0 0 1 2 2v10"
+                      stroke="currentColor" stroke-width="1.7"
+                      stroke-linecap="round"/>
+              </svg>
+            </span>
+
+            <span>
+              <span class="source-name">Chromecast Local</span>
+              <span class="source-note">Arbor display</span>
+            </span>
+          </button>
+
+          <button class="source-button"
+                  data-input="input_3"
+                  type="button">
+            <span class="source-icon">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+                <path d="M3 7h18l-2 10H5L3 7Z"
+                      stroke="currentColor" stroke-width="1.7"/>
+                <path d="M8 11h1M12 11h1M16 11h1"
+                      stroke="currentColor" stroke-width="1.8"
+                      stroke-linecap="round"/>
+              </svg>
+            </span>
+
+            <span>
+              <span class="source-name">Input 3</span>
+              <span class="source-note">Auxiliary</span>
+            </span>
+          </button>
+
+          <button class="source-button"
+                  type="button"
+                  disabled>
+            <span class="source-icon">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+                <path d="M3 7h18l-2 10H5L3 7Z"
+                      stroke="currentColor" stroke-width="1.7"/>
+              </svg>
+            </span>
+
+            <span>
+              <span class="source-name">Input 4</span>
+              <span class="source-note">Not mapped</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card audio-card">
+      <div class="card-content">
+        <div class="stereo-row">
+          <div class="stereo-copy">
+            <span class="stereo-label">Stereo</span>
+            <span id="stereo-value" class="stereo-value">Unknown</span>
+          </div>
+
+          <button id="stereo"
+                  class="switch"
+                  type="button"
+                  aria-label="Toggle stereo">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+
+        <h2 class="section-heading">Volume</h2>
+
+        <div class="volume-header">
+          <div id="volume-value" class="volume-value">
+            —<span class="volume-unit">dB</span>
+          </div>
+
+          <div class="volume-buttons">
+            <button id="volume-down"
+                    class="circle-button"
+                    type="button"
+                    aria-label="Volume down">−</button>
+
+            <button id="volume-up"
+                    class="circle-button"
+                    type="button"
+                    aria-label="Volume up">+</button>
+
+            <button id="volume-mute"
+                    class="mute-button"
+                    type="button">Mute</button>
+          </div>
+        </div>
+
+        <div class="volume-meter"
+             role="meter"
+             aria-label="Volume"
+             aria-valuemin="-35"
+             aria-valuemax="0">
+          <div id="volume-fill" class="volume-fill"></div>
+        </div>
+
+        <div class="volume-scale">
+          <span>-35</span>
+          <span>-20</span>
+          <span>-10</span>
+          <span>0 dB</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card lights-card">
+      <div class="card-content">
+        <h2 class="section-heading">Lights</h2>
+
+        <div class="lights-grid">
+          <button class="light-button"
+                  data-light="left"
+                  data-state-key="left_lights"
+                  type="button">
+            <span class="light-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M9 18h6M10 22h4"
+                      stroke="currentColor" stroke-width="1.7"
+                      stroke-linecap="round"/>
+                <path d="M8.5 15.5C7 14.4 6 12.6 6 10.5
+                         A6 6 0 0 1 18 10.5
+                         c0 2.1-1 3.9-2.5 5"
+                      stroke="currentColor" stroke-width="1.7"/>
+              </svg>
+            </span>
+
+            <span>
+              <span class="tile-name">Left</span>
+              <span class="tile-state">Unknown</span>
+            </span>
+          </button>
+
+          <button class="light-button"
+                  data-light="golf"
+                  data-state-key="golf_lights"
+                  type="button">
+            <span class="light-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M9 18h6M10 22h4"
+                      stroke="currentColor" stroke-width="1.7"
+                      stroke-linecap="round"/>
+                <path d="M8.5 15.5C7 14.4 6 12.6 6 10.5
+                         A6 6 0 0 1 18 10.5
+                         c0 2.1-1 3.9-2.5 5"
+                      stroke="currentColor" stroke-width="1.7"/>
+              </svg>
+            </span>
+
+            <span>
+              <span class="tile-name">Golf</span>
+              <span class="tile-state">Unknown</span>
+            </span>
+          </button>
+
+          <button class="light-button"
+                  data-light="right"
+                  data-state-key="right_lights"
+                  type="button">
+            <span class="light-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M9 18h6M10 22h4"
+                      stroke="currentColor" stroke-width="1.7"
+                      stroke-linecap="round"/>
+                <path d="M8.5 15.5C7 14.4 6 12.6 6 10.5
+                         A6 6 0 0 1 18 10.5
+                         c0 2.1-1 3.9-2.5 5"
+                      stroke="currentColor" stroke-width="1.7"/>
+              </svg>
+            </span>
+
+            <span>
+              <span class="tile-name">Right</span>
+              <span class="tile-state">Unknown</span>
+            </span>
+          </button>
+
+          <button class="light-button"
+                  data-light="arbor"
+                  data-state-key="arbor_lights"
+                  type="button">
+            <span class="light-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M9 18h6M10 22h4"
+                      stroke="currentColor" stroke-width="1.7"
+                      stroke-linecap="round"/>
+                <path d="M8.5 15.5C7 14.4 6 12.6 6 10.5
+                         A6 6 0 0 1 18 10.5
+                         c0 2.1-1 3.9-2.5 5"
+                      stroke="currentColor" stroke-width="1.7"/>
+              </svg>
+            </span>
+
+            <span>
+              <span class="tile-name">Arbor</span>
+              <span class="tile-state">Unknown</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card fountain-card">
+      <div class="card-content">
+        <h2 class="section-heading">Water</h2>
+
+        <button id="fountain"
+                class="fountain-button"
+                type="button">
+          <span class="fountain-left">
+            <span class="fountain-icon">
+              <svg width="27" height="27" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3c3.5 4.2 6 7.1 6 10.2
+                         A6 6 0 1 1 6 13.2C6 10.1 8.5 7.2 12 3Z"
+                      stroke="currentColor" stroke-width="1.7"/>
+              </svg>
+            </span>
+
+            <span>
+              <span class="tile-name">Fountain</span>
+              <span class="tile-state">Pond water feature</span>
+            </span>
+          </span>
+
+          <span id="fountain-state" class="fountain-state">Unknown</span>
+        </button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+  let currentState = {};
+
+  function post(url, body = null) {
+    return fetch(url, {
+      method: "POST",
+      headers: body ? {"Content-Type": "application/json"} : {},
+      body: body ? JSON.stringify(body) : null,
+    }).catch(error => {
+      console.error("Request failed:", error);
+    });
+  }
+
+  function parseVolumeDb(value) {
+    if (typeof value !== "string") {
+      return null;
+    }
+
+    const match = value.match(/-?\d+/);
+    return match ? Number(match[0]) : null;
+  }
+
+  function render(state) {
+    currentState = state;
+
+    const connected = state.connected === true;
+    const connection = document.getElementById("connection");
+
+    connection.classList.toggle("connected", connected);
+
+    document.getElementById("connection-text").textContent =
+      connected ? "Connected" : "Disconnected";
+
+    for (const button of document.querySelectorAll("[data-input]")) {
+      button.classList.toggle(
+        "active",
+        button.dataset.input === state.selected_input,
+      );
+    }
+
+    const stereo = document.getElementById("stereo");
+    const stereoOn = state.stereo_on === true;
+
+    stereo.classList.toggle("active", stereoOn);
+
+    document.getElementById("stereo-value").textContent =
+      state.stereo_on === true ? "On" :
+      state.stereo_on === false ? "Off" :
+      "Unknown";
+
+    const volumeDb = parseVolumeDb(state.volume_text);
+
+    if (volumeDb === null) {
+      document.getElementById("volume-value").innerHTML =
+        '—<span class="volume-unit">dB</span>';
+
+      document.getElementById("volume-fill").style.width = "0%";
+    } else {
+      document.getElementById("volume-value").innerHTML =
+        `${volumeDb}<span class="volume-unit">dB</span>`;
+
+      const clamped = Math.max(-35, Math.min(0, volumeDb));
+      const percentage = ((clamped + 35) / 35) * 100;
+
+      document.getElementById("volume-fill").style.width =
+        `${percentage}%`;
+    }
+
+    for (const button of document.querySelectorAll("[data-light]")) {
+      const value = state[button.dataset.stateKey];
+
+      button.classList.toggle("active", value === true);
+
+      button.querySelector(".tile-state").textContent =
+        value === true ? "On" :
+        value === false ? "Off" :
+        "Unknown";
+    }
+
+    const fountain = document.getElementById("fountain");
+
+    fountain.classList.toggle(
+      "active",
+      state.fountain === true,
+    );
+
+    document.getElementById("fountain-state").textContent =
+      state.fountain === true ? "On" :
+      state.fountain === false ? "Off" :
+      "Unknown";
+  }
+
+  for (const button of document.querySelectorAll("[data-input]")) {
+    button.addEventListener("click", () => {
+      post(`/api/input/${button.dataset.input}`);
+    });
+  }
+
+  for (const button of document.querySelectorAll("[data-light]")) {
+    button.addEventListener("click", () => {
+      const desired =
+        currentState[button.dataset.stateKey] !== true;
+
+      post(
+        `/api/light/${button.dataset.light}`,
+        {on: desired},
+      );
+    });
+  }
+
+  document.getElementById("stereo").addEventListener("click", () => {
+    post("/api/stereo", {
+      on: currentState.stereo_on !== true,
+    });
+  });
+
+  document.getElementById("volume-down").addEventListener(
+    "click",
+    () => post("/api/volume/down"),
+  );
+
+  document.getElementById("volume-up").addEventListener(
+    "click",
+    () => post("/api/volume/up"),
+  );
+
+  document.getElementById("volume-mute").addEventListener(
+    "click",
+    () => post("/api/volume/mute"),
+  );
+
+  document.getElementById("fountain").addEventListener("click", () => {
+    post("/api/fountain", {
+      on: currentState.fountain !== true,
+    });
+  });
+
+  function connectWebSocket() {
+    const protocol =
+      location.protocol === "https:" ? "wss" : "ws";
+
+    const socket =
+      new WebSocket(`${protocol}://${location.host}/ws`);
+
+    socket.addEventListener("message", event => {
+      render(JSON.parse(event.data));
+    });
+
+    socket.addEventListener("close", () => {
+      render({...currentState, connected: false});
+      setTimeout(connectWebSocket, 2000);
+    });
+  }
+
+  fetch("/api/state", {cache: "no-store"})
+    .then(response => response.json())
+    .then(render);
+
+  setInterval(() => {
+    fetch("/api/state", {cache: "no-store"})
+      .then(response => response.json())
+      .then(render)
+      .catch(error => console.error("Polling failed:", error));
+  }, 1000);
+
+  connectWebSocket();
+</script>
+</body>
+</html>

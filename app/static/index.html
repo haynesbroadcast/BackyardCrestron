@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crestron Bridge</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family:
+        Inter, ui-sans-serif, system-ui, -apple-system,
+        BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #111318;
+      color: #f5f6f8;
+    }
+
+    main {
+      width: min(760px, calc(100% - 32px));
+      margin: 32px auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    h1, h2 {
+      margin: 0;
+    }
+
+    h2 {
+      margin-bottom: 16px;
+      font-size: 1rem;
+      color: #aeb5c0;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .status {
+      font-size: .9rem;
+      color: #999;
+    }
+
+    .status.connected {
+      color: #78d89a;
+    }
+
+    section {
+      background: #1b1e25;
+      border: 1px solid #2a2f39;
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    button {
+      min-height: 56px;
+      border: 1px solid #363d49;
+      border-radius: 14px;
+      background: #252a33;
+      color: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #2d333d;
+    }
+
+    button.active {
+      background: #edf1f7;
+      color: #13161b;
+      border-color: #edf1f7;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: .4;
+    }
+
+    .volume {
+      display: grid;
+      grid-template-columns: 72px 1fr 72px 92px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .volume-value {
+      text-align: center;
+      font-size: 2rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .device-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      min-height: 62px;
+      border-bottom: 1px solid #2b3039;
+    }
+
+    .device-row:last-child {
+      border-bottom: 0;
+    }
+
+    .device-row button {
+      min-width: 92px;
+      min-height: 42px;
+    }
+
+    @media (max-width: 520px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<main>
+  <header>
+    <h1>Crestron Bridge</h1>
+    <div id="connection" class="status">Connecting…</div>
+  </header>
+
+  <section>
+    <h2>Inputs</h2>
+
+    <div class="grid">
+      <button data-input="livingroom">Livingroom</button>
+      <button data-input="chromecast_local">Chromecast Local</button>
+      <button data-input="input_3">Input 3</button>
+      <button disabled title="Join not mapped">Input 4</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Stereo</h2>
+
+    <div class="device-row">
+      <span>Stereo</span>
+      <button id="stereo">Unknown</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Volume</h2>
+
+    <div class="volume">
+      <button id="volume-down">−</button>
+      <div id="volume-value" class="volume-value">—</div>
+      <button id="volume-up">+</button>
+      <button id="volume-mute">Mute</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Lights</h2>
+
+    <div id="lights"></div>
+  </section>
+
+  <section>
+    <h2>Water</h2>
+
+    <div class="device-row">
+      <span>Fountain</span>
+      <button id="fountain">Unknown</button>
+    </div>
+  </section>
+</main>
+
+<script>
+  const lightDefinitions = [
+    ["left", "Left Lights", "left_lights"],
+    ["golf", "Golf Lights", "golf_lights"],
+    ["right", "Right Lights", "right_lights"],
+    ["arbor", "Arbor Lights", "arbor_lights"],
+  ];
+
+  let currentState = {};
+
+  function post(url, body = null) {
+    return fetch(url, {
+      method: "POST",
+      headers: body ? {"Content-Type": "application/json"} : {},
+      body: body ? JSON.stringify(body) : null,
+    });
+  }
+
+  function renderLights() {
+    const container = document.getElementById("lights");
+    container.innerHTML = "";
+
+    for (const [key, label, stateKey] of lightDefinitions) {
+      const row = document.createElement("div");
+      row.className = "device-row";
+
+      const name = document.createElement("span");
+      name.textContent = label;
+
+      const button = document.createElement("button");
+      const value = currentState[stateKey];
+
+      button.textContent =
+        value === true ? "On" :
+        value === false ? "Off" :
+        "Unknown";
+
+      button.classList.toggle("active", value === true);
+
+      button.addEventListener("click", () => {
+        post(`/api/light/${key}`, {on: value !== true});
+      });
+
+      row.append(name, button);
+      container.append(row);
+    }
+  }
+
+  function render(state) {
+    currentState = state;
+
+    const connection = document.getElementById("connection");
+    connection.textContent = state.connected ? "Connected" : "Disconnected";
+    connection.classList.toggle("connected", state.connected);
+
+    document.getElementById("volume-value").textContent =
+      state.volume_text ?? "—";
+
+    for (const button of document.querySelectorAll("[data-input]")) {
+      button.classList.toggle(
+        "active",
+        button.dataset.input === state.selected_input,
+      );
+    }
+
+    const stereo = document.getElementById("stereo");
+    stereo.textContent =
+      state.stereo_on === true ? "On" :
+      state.stereo_on === false ? "Off" :
+      "Unknown";
+
+    stereo.classList.toggle("active", state.stereo_on === true);
+
+    const fountain = document.getElementById("fountain");
+    fountain.textContent =
+      state.fountain === true ? "On" :
+      state.fountain === false ? "Off" :
+      "Unknown";
+
+    fountain.classList.toggle("active", state.fountain === true);
+
+    renderLights();
+  }
+
+  document.getElementById("volume-down").addEventListener(
+    "click",
+    () => post("/api/volume/down"),
+  );
+
+  document.getElementById("volume-up").addEventListener(
+    "click",
+    () => post("/api/volume/up"),
+  );
+
+  document.getElementById("volume-mute").addEventListener(
+    "click",
+    () => post("/api/volume/mute"),
+  );
+
+  for (const button of document.querySelectorAll("[data-input]")) {
+    button.addEventListener("click", () => {
+      post(`/api/input/${button.dataset.input}`);
+    });
+  }
+
+  document.getElementById("stereo").addEventListener("click", () => {
+    post("/api/stereo", {on: currentState.stereo_on !== true});
+  });
+
+  document.getElementById("fountain").addEventListener("click", () => {
+    post("/api/fountain", {on: currentState.fountain !== true});
+  });
+
+  function connectWebSocket() {
+    const scheme = location.protocol === "https:" ? "wss" : "ws";
+    const socket = new WebSocket(`${scheme}://${location.host}/ws`);
+
+    socket.addEventListener("message", event => {
+      render(JSON.parse(event.data));
+    });
+
+    socket.addEventListener("close", () => {
+      render({...currentState, connected: false});
+      setTimeout(connectWebSocket, 2000);
+    });
+  }
+
+  fetch("/api/state", {cache: "no-store"})
+    .then(response => response.json())
+    .then(render);
+
+  // Polling is a fallback in case WebSocket updates are missed.
+  setInterval(() => {
+    fetch("/api/state", {cache: "no-store"})
+      .then(response => response.json())
+      .then(render)
+      .catch(error => console.error("State polling failed:", error));
+  }, 1000);
+
+  connectWebSocket();
+</script>
+</body>
+</html>
